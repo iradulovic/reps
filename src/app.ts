@@ -4,6 +4,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net'
 import { extname, isAbsolute, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { getArchitecture, writeArchitecture } from './architecture.ts'
 import { writeBrief } from './brief.ts'
 import { readDiff, readFileAtHead } from './code.ts'
 import { recentCommits } from './commits.ts'
@@ -13,7 +14,7 @@ import { pickCommits } from './pick.ts'
 import { factsFor, isAnalyzed } from './record.ts'
 import type { Projects } from './projects.ts'
 import type { Provider } from './provider.ts'
-import type { Brief, Project } from './types.ts'
+import type { ArchitectureInfo, Brief, Project } from './types.ts'
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url))
 const contentTypes: Record<string, string> = {
@@ -33,6 +34,7 @@ interface Options {
 
 export function createApp({ projects, provider, token, onActivity, onShutdown }: Options): Server {
   const pending = new Map<string, Promise<Brief>>()
+  const drawing = new Map<string, Promise<ArchitectureInfo>>()
   const server = createServer(async (req, res) => {
     try {
       assertLocal(req, (server.address() as AddressInfo).port)
@@ -88,6 +90,23 @@ export function createApp({ projects, provider, token, onActivity, onShutdown }:
       const { path, available } = await findProject(Number(code[1]))
       if (!available) throw new HttpError(404, 'This folder is gone or is no longer a git repo.')
       return sendJson(res, 200, code[2] ? await readDiff(path, code[2]) : await readFileAtHead(path, query.get('path') ?? ''))
+    }
+
+    const architecture = pathname.match(/^\/api\/projects\/(\d+)\/architecture$/)
+    if (architecture) {
+      const { path, available } = await findProject(Number(architecture[1]))
+      if (!available) throw new HttpError(404, 'This folder is gone or is no longer a git repo.')
+      if (req.method === 'GET') return sendJson(res, 200, await getArchitecture(path))
+      if (req.method === 'POST') {
+        const { correction } = await readJson(req)
+        if (correction !== undefined && (typeof correction !== 'string' || !correction.trim() || correction.length > 1000)) {
+          throw new HttpError(400, 'Write a correction of up to 1,000 characters.')
+        }
+        if (drawing.has(path)) throw new HttpError(409, 'Claude is already working on this map.')
+        const task = writeArchitecture(provider, path, correction?.trim())
+        drawing.set(path, task)
+        return sendJson(res, 200, await task.finally(() => drawing.delete(path)))
+      }
     }
 
     const analysis = pathname.match(/^\/api\/projects\/(\d+)\/facts$/)

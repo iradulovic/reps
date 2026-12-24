@@ -11,8 +11,8 @@ const message = (error: unknown) => (error as Error).message
 function App() {
   const route = useRoute()
   const [, id, hash] = route.match(/^\/projects\/(\d+)(?:\/commits\/([0-9a-f]+))?$/) ?? []
-  const map = route.match(/^\/projects\/(\d+)\/map$/)?.[1]
-  if (map) return <Suspense><MapPage key={map} id={map} /></Suspense>
+  const map = route.match(/^\/projects\/(\d+)\/map(\/code)?$/)
+  if (map) return <Suspense><MapPage key={route} id={map[1]} code={Boolean(map[2])} /></Suspense>
   return (
     <>
       <header><a className="brand" href="#/">Reps</a></header>
@@ -170,7 +170,7 @@ function Overview({ id }: { id: string }) {
       {error && <p className="error" role="alert">{error}</p>}
       {facts === null && (
         <>
-          <p>Find the languages, stack, documents and how the modules depend on each other.</p>
+          <p>Find the languages, stack, documents and how the code fits together.</p>
           <p className="muted">Runs on your machine without AI. Results go in a <code>.reps</code> folder in this repo, which git ignores.</p>
           <button onClick={analyze} disabled={busy}>{busy ? 'Analyzing…' : 'Analyze this repo'}</button>
         </>

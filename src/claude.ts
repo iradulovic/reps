@@ -46,7 +46,7 @@ export const claude: Provider = {
     }
   },
 
-  async ask<T>({ system, prompt, schema }: { system: string; prompt: string; schema: object }) {
+  async ask<T>({ system, prompt, schema, timeout = 120_000 }: { system: string; prompt: string; schema: object; timeout?: number }) {
     const status = await this.status()
     if (!status.ready) throw new HttpError(503, status.detail)
 
@@ -58,7 +58,7 @@ export const claude: Provider = {
       '--permission-mode', 'dontAsk', '--no-session-persistence',
       '--system-prompt', system,
       '--output-format', 'json', '--json-schema', JSON.stringify(schema),
-    ], prompt, 120_000)
+    ], prompt, timeout)
 
     let answer: { is_error?: boolean; result?: string; structured_output?: T }
     try {

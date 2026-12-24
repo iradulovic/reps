@@ -4,11 +4,16 @@ import type { Candidate } from './types.ts'
 const MAX_DIFF = 60_000
 
 // Never sent to an AI provider: likely secrets, plus files that are only noise.
-const EXCLUDED = [
+const PATTERNS = [
   '.env*', '*.pem', '*.key', '*.pfx', '*.p12', '*.jks', '*.keystore', 'id_rsa*', 'id_ed25519*',
   '.npmrc', '.pypirc', '.netrc', '*.tfvars', '*.tfstate*', '*secret*', '*credential*',
   'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', '*.lock', 'go.sum', '*.min.js', '*.min.css', '*.map', '*.snap',
-].map((glob) => `:(exclude,glob,icase)**/${glob}`)
+]
+const EXCLUDED = PATTERNS.flatMap((glob) => [`:(exclude,glob,icase)**/${glob}`, `:(exclude,glob,icase)**/${glob}/**`])
+const EXCLUDED_NAMES = PATTERNS.map((glob) => new RegExp(`^${glob.replaceAll('.', '\\.').replaceAll('*', '.*')}$`, 'i'))
+
+/** Whether a file, or a folder it is in, must not be sent to a provider. */
+export const isExcluded = (path: string) => path.split('/').some((name) => EXCLUDED_NAMES.some((pattern) => pattern.test(name)))
 
 // Keep the repo's own config from making git run other programs.
 export const SAFE = ['--no-show-signature', '--no-ext-diff', '--no-textconv', '--no-renames', '--no-color']

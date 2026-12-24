@@ -97,3 +97,57 @@ export interface DiffFile {
   binary: boolean
   hunks: { lines: DiffLine[] }[]
 }
+
+export type ComponentKind = 'user' | 'frontend' | 'service' | 'job' | 'module' | 'datastore' | 'external'
+
+/** A real part of the system, such as an app, API, job, database or outside service. */
+export interface Component {
+  id: string
+  name: string
+  kind: ComponentKind
+  technology: string
+  /** Where it runs or who owns it, e.g. "Browser". Drawn as a frame. */
+  boundary: string
+  responsibility: string
+  /** Folders and files that implement it. Only paths that exist are kept. */
+  paths: string[]
+}
+
+export interface Connection {
+  from: string
+  to: string
+  label: string
+  /** Files that show this connection. Only files that exist are kept. */
+  evidence: string[]
+}
+
+export interface Flow {
+  name: string
+  steps: { from: string; to: string; text: string }[]
+}
+
+export interface Architecture {
+  summary: string
+  components: Component[]
+  connections: Connection[]
+  flows: Flow[]
+  /** Places where the docs and the code disagree. */
+  conflicts: string[]
+  /** What the AI could not tell from what it was given. */
+  unsure: string[]
+}
+
+export interface ArchitectureView extends Architecture {
+  commit: string
+  corrections: string[]
+  /** Tracked files behind each component. */
+  files: Record<string, string[]>
+  /** Components whose code changed since the map was written. */
+  changes: Record<string, { files: number; outdated: boolean }>
+}
+
+export interface ArchitectureInfo {
+  view: ArchitectureView | null
+  /** Rough size of the request to write or update the map. */
+  tokens: number
+}

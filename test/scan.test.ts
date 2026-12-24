@@ -107,4 +107,5 @@ test('grades drawn links, including direction', () => {
   const real = [{ from: 'a', to: 'b', imports: 2 }, { from: 'b', to: 'c', imports: 1 }]
   const verdicts = compareLinks([{ from: 'a', to: 'b' }, { from: 'c', to: 'b' }], real).map((r) => `${r.from}${r.to} ${r.verdict}`)
   assert.deepEqual(verdicts, ['ab found', 'bc missed', 'cb wrong'])
+  assert.deepEqual(compareLinks([{ from: 'c', to: 'b' }], real, true).map((r) => r.verdict), ['missed', 'found'])
 })

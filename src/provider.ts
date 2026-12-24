@@ -4,5 +4,5 @@ import type { ProviderStatus } from './types.ts'
 export interface Provider {
   status(): Promise<ProviderStatus>
   /** Returns an answer matching the JSON schema, or throws an HttpError. */
-  ask<T>(request: { system: string; prompt: string; schema: object }): Promise<T>
+  ask<T>(request: { system: string; prompt: string; schema: object; timeout?: number }): Promise<T>
 }

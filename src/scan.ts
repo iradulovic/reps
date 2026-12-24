@@ -30,8 +30,15 @@ const FILES: [RegExp, string][] = [
   [/(^|\/)pnpm-workspace\.yaml$/, 'pnpm workspaces'],
 ]
 
+/** Facts plus the raw material behind them, kept in memory only. */
+export interface Snapshot {
+  facts: Facts
+  blobs: Map<string, { hash: string; size: number }>
+  exports: Map<string, string[]>
+}
+
 /** Works out facts about the latest commit. Reads git objects only, so no repo code runs. */
-export async function scan(root: string): Promise<Facts> {
+export async function scan(root: string): Promise<Snapshot> {
   const commit = await git(root, 'rev-parse', 'HEAD')
   const [tree, log] = await Promise.all([
     git(root, 'ls-tree', '-r', '-l', '-z', commit),
@@ -72,6 +79,7 @@ export async function scan(root: string): Promise<Facts> {
       counts.set(`${from}\0${to}`, link)
     }
   }
+  const exports = new Map(source.filter(followsImports).map((path) => [path, exportsOf(path, texts.get(path)!).sort()]))
   const links = [...counts.values()].sort((a, b) => compare(a.from, b.from) || compare(a.to, b.to))
 
   const modules = [...members].map(([id, files]): Module => ({
@@ -87,7 +95,7 @@ export async function scan(root: string): Promise<Facts> {
       .slice(0, 5),
     contentHash: digest(files.map((path) => [path, blobs.get(path)!.hash]).sort()),
     structureHash: digest([
-      files.map((path) => [path, followsImports(path) ? exportsOf(path, texts.get(path)!).sort() : []]).sort(),
+      files.map((path) => [path, exports.get(path) ?? []]).sort(),
       links.filter((link) => link.from === id).map((link) => link.to),
     ]),
   })).sort((a, b) => compare(a.id, b.id))
@@ -97,7 +105,7 @@ export async function scan(root: string): Promise<Facts> {
   const scripts = parseJson(texts.get('package.json') ?? '')?.scripts ?? {}
   const languages = tally(source, language, lines)
 
-  return {
+  const facts: Facts = {
     version: 1,
     commit,
     intro: readme ? introOf(texts.get(readme)!) : null,
@@ -112,6 +120,7 @@ export async function scan(root: string): Promise<Facts> {
     links,
     unlinked: languages.map((l) => l.name).filter((name) => ['Python', 'Rust', 'Java', 'Kotlin', 'C#', 'Ruby', 'PHP', 'Swift', 'C', 'C++'].includes(name)),
   }
+  return { facts, blobs, exports }
 }
 
 /**

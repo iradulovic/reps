@@ -2,9 +2,11 @@ import type { Link } from '../src/types.ts'
 
 export type Verdict = 'found' | 'missed' | 'wrong'
 
-/** Checks drawn links against the real ones. Direction matters. */
-export function compareLinks(drawn: Pick<Link, 'from' | 'to'>[], real: Link[]) {
-  const key = (link: Pick<Link, 'from' | 'to'>) => `${link.from}\0${link.to}`
+type Pair = Pick<Link, 'from' | 'to'>
+
+/** Checks drawn links against the real ones. Direction matters unless `anyDirection` is set. */
+export function compareLinks(drawn: Pair[], real: Link[], anyDirection = false) {
+  const key = ({ from, to }: Pair) => (anyDirection ? [from, to].sort() : [from, to]).join('\0')
   const drawnKeys = new Set(drawn.map(key))
   const realKeys = new Set(real.map(key))
   return [
