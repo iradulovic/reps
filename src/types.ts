@@ -15,3 +15,29 @@ export interface Project {
   branch: string | null
   lastCommit: Commit | null
 }
+
+export interface FileChange {
+  path: string
+  /** Null for binary files. */
+  added: number | null
+  deleted: number | null
+}
+
+/** A commit that could become an exercise. `hash` is the full hash. */
+export interface Candidate extends Commit {
+  files: FileChange[]
+}
+
+/** The task as it stood before the change, without giving the solution away. */
+export interface Brief {
+  goal: string
+  context: string
+  constraints: string[]
+  questions: string[]
+}
+
+export interface ProviderStatus {
+  name: string
+  ready: boolean
+  detail: string
+}

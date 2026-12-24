@@ -6,9 +6,10 @@ import type { Commit } from './types.ts'
 
 const run = promisify(execFile)
 
-async function git(cwd: string, ...args: string[]): Promise<string> {
+export async function git(cwd: string, ...args: string[]): Promise<string> {
   const { stdout } = await run('git', ['-C', cwd, ...args], {
-    timeout: 5000,
+    timeout: 15_000,
+    maxBuffer: 50 * 1024 * 1024,
     windowsHide: true,
   })
   return stdout.trim()

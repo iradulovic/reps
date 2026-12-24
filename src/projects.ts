@@ -1,7 +1,7 @@
 import { basename } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { currentBranch, lastCommit, repoRoot } from './git.ts'
-import type { Project } from './types.ts'
+import type { Brief, Project } from './types.ts'
 
 interface Row {
   id: number
@@ -19,6 +19,12 @@ export class Projects {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         path TEXT NOT NULL UNIQUE,
         opened_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS briefs (
+        project_id INTEGER NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
+        hash TEXT NOT NULL,
+        brief TEXT NOT NULL,
+        PRIMARY KEY (project_id, hash)
       )
     `)
   }
@@ -46,9 +52,19 @@ export class Projects {
     return row ? describe(row as unknown as Row) : null
   }
 
-  /** Forgets the project. The folder itself is never touched. */
+  /** Forgets the project and its briefs. The folder itself is never touched. */
   remove(id: number): void {
     this.db.prepare('DELETE FROM projects WHERE id = ?').run(id)
+  }
+
+  getBrief(id: number, hash: string): Brief | null {
+    const row = this.db.prepare('SELECT brief FROM briefs WHERE project_id = ? AND hash = ?').get(id, hash)
+    return row ? JSON.parse(row.brief as string) : null
+  }
+
+  saveBrief(id: number, hash: string, brief: Brief): void {
+    this.db.prepare('INSERT OR REPLACE INTO briefs (project_id, hash, brief) VALUES (?, ?, ?)')
+      .run(id, hash, JSON.stringify(brief))
   }
 
   close(): void {

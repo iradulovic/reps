@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { Project } from '../src/types.ts'
+import type { Brief, Candidate, Project, ProviderStatus } from '../src/types.ts'
 import { api, useRoute } from './session.ts'
 import './style.css'
 
@@ -8,11 +8,13 @@ const message = (error: unknown) => (error as Error).message
 
 function App() {
   const route = useRoute()
-  const id = route.match(/^\/projects\/(\d+)$/)?.[1]
+  const [, id, hash] = route.match(/^\/projects\/(\d+)(?:\/commits\/([0-9a-f]+))?$/) ?? []
   return (
     <>
       <header><a className="brand" href="#/">Reps</a></header>
-      <main>{id ? <ProjectPage key={id} id={id} /> : <Home />}</main>
+      <main>
+        {hash ? <CommitPage key={route} id={id} hash={hash} /> : id ? <ProjectPage key={id} id={id} /> : <Home />}
+      </main>
     </>
   )
 }
@@ -131,7 +133,95 @@ function ProjectPage({ id }: { id: string }) {
       ) : (
         <p className="error">This folder is gone or is no longer a git repo.</p>
       )}
-      <p className="note">Exercises aren't built yet. The commit picker comes next.</p>
+      {project.available && <CommitList id={id} />}
+    </>
+  )
+}
+
+function CommitList({ id }: { id: string }) {
+  const [commits, setCommits] = useState<Candidate[]>()
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    api<Candidate[]>('GET', `/projects/${id}/commits`).then(setCommits, (e) => setError(message(e)))
+  }, [id])
+
+  return (
+    <>
+      <h2>Pick a commit to practise on</h2>
+      {error && <p className="error" role="alert">{error}</p>}
+      {commits?.length === 0 && <p className="muted">No commits to practise on yet.</p>}
+      <ul className="projects">
+        {commits?.map((c) => (
+          <li key={c.hash}>
+            <div className="info">
+              <a href={`#/projects/${id}/commits/${c.hash}`}>{c.subject || c.hash.slice(0, 7)}</a>
+              <span className="muted">{size(c)} · {new Date(c.date).toLocaleDateString()}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function size({ files }: Candidate): string {
+  const lines = files.reduce((sum, f) => sum + (f.added ?? 0) + (f.deleted ?? 0), 0)
+  const count = (n: number, noun: string) => `${n.toLocaleString()} ${noun}${n === 1 ? '' : 's'}`
+  return `${count(files.length, 'file')}, ${count(lines, 'line')} changed`
+}
+
+function CommitPage({ id, hash }: { id: string; hash: string }) {
+  const [brief, setBrief] = useState<Brief | null>()
+  const [provider, setProvider] = useState<ProviderStatus>()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const path = `/projects/${id}/commits/${hash}/brief`
+
+  useEffect(() => {
+    api<Brief | null>('GET', path).then(setBrief, (e) => setError(message(e)))
+    api<ProviderStatus>('GET', '/provider').then(setProvider, (e) => setError(message(e)))
+  }, [path])
+
+  async function write() {
+    setBusy(true)
+    setError('')
+    try {
+      setBrief(await api<Brief>('POST', path))
+    } catch (e) {
+      setError(message(e))
+    }
+    setBusy(false)
+  }
+
+  return (
+    <>
+      <p><a href={`#/projects/${id}`}>All commits</a></p>
+      <h1>Predict first</h1>
+      {brief === null && (
+        <>
+          <p>Get a brief for this commit that explains the problem but not the solution.</p>
+          <p className="muted">
+            This sends the commit message and diff to Claude. Lockfiles and files that look like secrets
+            are left out, but check that you're allowed to share this code.
+          </p>
+          <button onClick={write} disabled={busy || !provider?.ready}>{busy ? 'Writing the brief…' : 'Write the brief'}</button>
+          {provider && <p className={provider.ready ? 'muted' : 'error'}>{provider.name}: {provider.detail}</p>}
+        </>
+      )}
+      {error && <p className="error" role="alert">{error}</p>}
+      {brief && (
+        <>
+          <p className="goal">{brief.goal}</p>
+          <h2>Context</h2>
+          <p>{brief.context}</p>
+          <h2>Constraints</h2>
+          <ul>{brief.constraints.map((text, i) => <li key={i}>{text}</li>)}</ul>
+          <h2>Decide before you look</h2>
+          <ul>{brief.questions.map((text, i) => <li key={i}>{text}</li>)}</ul>
+          <p className="note">Sketch your design on paper for now. Writing it here and comparing it with the real change comes next.</p>
+        </>
+      )}
     </>
   )
 }

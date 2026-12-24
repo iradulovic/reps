@@ -4,8 +4,14 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net'
 import { extname, isAbsolute, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { writeBrief } from './brief.ts'
+import { recentCommits } from './commits.ts'
 import { version } from './config.ts'
+import { HttpError } from './errors.ts'
+import { pickCommits } from './pick.ts'
 import type { Projects } from './projects.ts'
+import type { Provider } from './provider.ts'
+import type { Brief, Project } from './types.ts'
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url))
 const contentTypes: Record<string, string> = {
@@ -15,22 +21,16 @@ const contentTypes: Record<string, string> = {
   '.svg': 'image/svg+xml',
 }
 
-class HttpError extends Error {
-  status: number
-  constructor(status: number, message: string) {
-    super(message)
-    this.status = status
-  }
-}
-
 interface Options {
   projects: Projects
+  provider: Provider
   token: string
   onActivity?: () => void
   onShutdown?: () => void
 }
 
-export function createApp({ projects, token, onActivity, onShutdown }: Options): Server {
+export function createApp({ projects, provider, token, onActivity, onShutdown }: Options): Server {
+  const pending = new Map<string, Promise<Brief>>()
   const server = createServer(async (req, res) => {
     try {
       assertLocal(req, (server.address() as AddressInfo).port)
@@ -56,6 +56,7 @@ export function createApp({ projects, token, onActivity, onShutdown }: Options):
       res.once('finish', () => onShutdown?.())
       return sendJson(res, 200, {})
     }
+    if (route === 'GET /api/provider') return sendJson(res, 200, await provider.status())
     if (route === 'GET /api/projects') return sendJson(res, 200, await projects.list())
     if (route === 'POST /api/projects') {
       const { path } = await readJson(req)
@@ -68,17 +69,49 @@ export function createApp({ projects, token, onActivity, onShutdown }: Options):
       return sendJson(res, 200, project)
     }
 
-    const id = Number(pathname.match(/^\/api\/projects\/(\d+)$/)?.[1])
-    if (id && req.method === 'GET') {
-      const project = await projects.get(id)
-      if (!project) throw new HttpError(404, 'Project not found.')
-      return sendJson(res, 200, project)
+    const commits = pathname.match(/^\/api\/projects\/(\d+)\/commits(?:\/([0-9a-f]{40,64})\/brief)?$/)
+    if (commits) {
+      const project = await findProject(Number(commits[1]))
+      if (!project.available) throw new HttpError(404, 'This folder is gone or is no longer a git repo.')
+      const hash = commits[2]
+      if (!hash && req.method === 'GET') {
+        return sendJson(res, 200, pickCommits(await recentCommits(project.path)))
+      }
+      if (hash && req.method === 'GET') return sendJson(res, 200, projects.getBrief(project.id, hash))
+      if (hash && req.method === 'POST') return sendJson(res, 200, await getOrWriteBrief(project, hash))
     }
+
+    const id = Number(pathname.match(/^\/api\/projects\/(\d+)$/)?.[1])
+    if (id && req.method === 'GET') return sendJson(res, 200, await findProject(id))
     if (id && req.method === 'DELETE') {
       projects.remove(id)
       return sendJson(res, 200, {})
     }
     throw new HttpError(404, 'Not found.')
+  }
+
+  async function findProject(id: number): Promise<Project> {
+    const project = await projects.get(id)
+    if (!project) throw new HttpError(404, 'Project not found.')
+    return project
+  }
+
+  /** Each brief uses subscription quota, so it is saved and never requested twice at once. */
+  function getOrWriteBrief({ id, path }: Project, hash: string): Promise<Brief> {
+    const saved = projects.getBrief(id, hash)
+    if (saved) return Promise.resolve(saved)
+    const key = `${id}:${hash}`
+    let task = pending.get(key)
+    if (!task) {
+      task = writeBrief(provider, path, hash)
+        .then((brief) => {
+          projects.saveBrief(id, hash, brief)
+          return brief
+        })
+        .finally(() => pending.delete(key))
+      pending.set(key, task)
+    }
+    return task
   }
 
   return server

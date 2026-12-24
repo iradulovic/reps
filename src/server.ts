@@ -5,6 +5,7 @@ import { rmSync, writeFileSync } from 'node:fs'
 import type { AddressInfo } from 'node:net'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { createApp } from './app.ts'
+import { claude } from './claude.ts'
 import { findServer, readServerInfo } from './client.ts'
 import { dbFile, preferredPort, serverFile } from './config.ts'
 import { Projects } from './projects.ts'
@@ -17,6 +18,7 @@ let idleMinutes = 0
 
 const server = createApp({
   projects,
+  provider: claude,
   token,
   onActivity: () => { idleMinutes = 0 },
   onShutdown: shutdown,

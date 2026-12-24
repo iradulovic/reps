@@ -2,11 +2,11 @@
 
 Keep your coding and architecture skills sharp while AI writes more of your code. Reps opens a git repo on your machine and will turn its real history into short exercises.
 
-**Status:** early. The launcher and recent projects list work; exercises are next.
+**Status:** early. You can open repos, pick a commit and get a design brief for it. Answering and comparing come next.
 
 ## Install
 
-Needs [Node.js 24+](https://nodejs.org) and git.
+Needs [Node.js 24+](https://nodejs.org) and git. Briefs also need [Claude Code](https://code.claude.com/docs) signed in with a Claude subscription.
 
 ```sh
 git clone https://github.com/iradulovic/reps.git
@@ -30,12 +30,14 @@ Reps starts one background server and opens your browser. The server stops 10 mi
 ## Your data
 
 - Everything Reps stores is in `~/.reps`. It never writes to the repos you open.
+- Asking for a brief sends that commit's message and diff to Claude. Reps leaves out lockfiles and files that look like secrets, and redacts common key formats, but it can't catch everything.
+- Reps runs your installed Claude Code without API keys, and refuses to run unless it is using a subscription login.
 - The server only listens on `127.0.0.1`, and every API request needs a random token that changes on each start.
 
 ## Roadmap
 
 - [x] `reps .` launcher and recent projects
-- [ ] Commit picker and Claude Code adapter, using your existing subscription login
+- [x] Commit picker and Claude Code adapter, using your existing subscription login
 - [ ] **Predict first:** design a change yourself, then compare it with the real commit
 - [ ] **Rebuild it:** rewrite a blanked-out function until the tests pass
 - [ ] Skill map and "Open with Reps" in Windows Explorer
