@@ -44,3 +44,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
 a.button { display: inline-block; padding: .6rem 1rem; background: var(--accent); color: var(--on-accent); border-radius: 6px; font-weight: 600; font-size: .9rem; text-decoration: none; }
 summary { cursor: pointer; }
 .pair { display: contents; }
+button.link.path { font: .82rem var(--mono); }
+button.link { padding: 0; background: none; color: var(--accent); font-weight: 400; text-align: left; overflow-wrap: anywhere; }
+button.link:hover { text-decoration: underline; }
+.doc { display: block; margin-bottom: .2rem; }

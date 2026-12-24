@@ -1,6 +1,6 @@
 {
   "name": "reps",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Keep your coding and architecture skills sharp by practising on your own repos.",
   "type": "module",
@@ -20,7 +20,8 @@
     "@dagrejs/dagre": "^3.1.5",
     "@xyflow/react": "^13.1.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "shiki": "^4.8.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

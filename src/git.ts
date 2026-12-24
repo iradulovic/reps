@@ -12,7 +12,8 @@ export async function git(cwd: string, ...args: string[]): Promise<string> {
     maxBuffer: 50 * 1024 * 1024,
     windowsHide: true,
   })
-  return stdout.trim()
+  // Only the final newline: a diff can end in lines of plain spaces.
+  return stdout.replace(/\r?\n$/, '')
 }
 
 /** Reads many files from git's object store in one process. */

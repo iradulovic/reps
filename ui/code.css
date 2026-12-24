@@ -1,0 +1,29 @@
+.code { margin: 0; font: .84rem/1.6 var(--mono); tab-size: 2; min-width: max-content; }
+.code code { font: inherit; white-space: pre; }
+.line { display: flex; min-height: 1.6em; padding-right: 1rem; content-visibility: auto; contain-intrinsic-height: auto 1.35rem; }
+.number { flex: none; width: 3.6rem; padding-right: 1rem; text-align: right; color: var(--muted); user-select: none; }
+.sign { flex: none; width: 1.4rem; color: var(--muted); user-select: none; }
+
+dialog.file { width: min(76rem, calc(100vw - 2rem)); max-width: none; height: calc(100dvh - 3rem); max-height: none; padding: 0; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+dialog.file::backdrop { background: rgb(0 0 0 / .55); }
+.file-body { height: 100%; display: flex; flex-direction: column; }
+.file-bar { display: flex; align-items: center; gap: 1rem; padding: .7rem 1rem; border-bottom: 1px solid var(--line); }
+.file-bar h2 { margin: 0; font: 600 .95rem var(--mono); overflow-wrap: anywhere; }
+.file-bar button { margin-left: auto; }
+.file-body > .code { flex: 1; min-width: 0; overflow: auto; padding: .8rem 0; }
+.file-body > .code .line { width: max-content; min-width: 100%; }
+.file-body > .error { padding: 0 1rem; }
+
+.diff { margin: 1rem 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.diff summary { display: flex; flex-wrap: wrap; gap: .3rem 1rem; align-items: center; padding: .6rem .9rem; }
+.diff summary .path { color: var(--text); font-weight: 600; }
+.diff > .muted { margin: 0; padding: 0 .9rem .7rem; }
+.counts { margin-left: auto; font: .84rem var(--mono); }
+.plus { color: light-dark(#17694f, #6fcfa9); }
+.minus { color: var(--error); }
+.hunks { overflow-x: auto; border-top: 1px solid var(--line); }
+.hunks .code + .code { border-top: 1px dashed var(--line); }
+.line.added { background: light-dark(#dff5e8, #163527); }
+.line.deleted { background: light-dark(#fde7e4, #43211e); }
+main.wide { max-width: 76rem; }
+main.wide > :not(.diff) { max-width: 44rem; }

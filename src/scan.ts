@@ -78,6 +78,7 @@ export async function scan(root: string): Promise<Facts> {
     id,
     language: tally(files, language, lines)[0].name,
     files: files.length,
+    paths: files.toSorted(compare),
     lines: files.reduce((sum, path) => sum + lines(path), 0),
     busiest: files
       .map((path) => ({ path, changes: changes.get(path) ?? 0 }))

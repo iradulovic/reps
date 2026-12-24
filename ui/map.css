@@ -46,7 +46,7 @@ aside h2 { margin: 0 4rem .2rem 0; font-size: 1.05rem; overflow-wrap: anywhere; 
 aside h3 { margin: 1rem 0 .3rem; font-size: .9rem; }
 aside p { margin: 0; }
 aside ul { margin: 0; padding: 0; list-style: none; }
+aside details { margin-top: 1rem; }
+aside summary { font-weight: 600; font-size: .9rem; }
 aside li { padding: .15rem 0; }
 .close { position: absolute; top: .7rem; right: .6rem; }
-button.link { padding: 0; background: none; color: var(--accent); font-weight: 400; text-align: left; overflow-wrap: anywhere; }
-button.link:hover { text-decoration: underline; }

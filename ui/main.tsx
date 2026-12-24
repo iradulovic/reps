@@ -1,6 +1,7 @@
 import { lazy, StrictMode, Suspense, useEffect, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { Brief, Candidate, Facts, Project, ProviderStatus } from '../src/types.ts'
+import type { Brief, Candidate, DiffFile, Facts, Project, ProviderStatus } from '../src/types.ts'
+import { Diff, FileDialog } from './code.tsx'
 import { api, useRoute } from './session.ts'
 import './style.css'
 
@@ -15,7 +16,7 @@ function App() {
   return (
     <>
       <header><a className="brand" href="#/">Reps</a></header>
-      <main>
+      <main className={hash && 'wide'}>
         {hash ? <CommitPage key={route} id={id} hash={hash} /> : id ? <ProjectPage key={id} id={id} /> : <Home />}
       </main>
     </>
@@ -144,6 +145,7 @@ function ProjectPage({ id }: { id: string }) {
 
 function Overview({ id }: { id: string }) {
   const [facts, setFacts] = useState<Facts | null>()
+  const [file, setFile] = useState<string>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -182,7 +184,10 @@ function Overview({ id }: { id: string }) {
             <dd>{facts.languages.slice(0, 5).map((l) => `${l.name} (${l.lines.toLocaleString()} lines)`).join(', ') || 'None found'}</dd>
             {facts.stack.length > 0 && <><dt>Stack</dt><dd>{facts.stack.join(', ')}</dd></>}
             {facts.docs.length > 0 && (
-              <><dt>Documents</dt><dd>{facts.docs.slice(0, 6).join(', ')}{facts.docs.length > 6 && ` and ${facts.docs.length - 6} more`}</dd></>
+              <><dt>Documents</dt><dd>
+                {facts.docs.slice(0, 6).map((path) => <button className="link path doc" key={path} onClick={() => setFile(path)}>{path}</button>)}
+                {facts.docs.length > 6 && <span className="muted">and {facts.docs.length - 6} more</span>}
+              </dd></>
             )}
           </dl>
           {facts.scripts.length > 0 && (
@@ -193,6 +198,7 @@ function Overview({ id }: { id: string }) {
           )}
         </>
       )}
+      {file && <FileDialog key={file} projectId={id} path={file} onClose={() => setFile(undefined)} />}
     </section>
   )
 }
@@ -235,6 +241,7 @@ function CommitPage({ id, hash }: { id: string; hash: string }) {
   const [provider, setProvider] = useState<ProviderStatus>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [diff, setDiff] = useState<DiffFile[]>()
   const path = `/projects/${id}/commits/${hash}/brief`
 
   useEffect(() => {
@@ -251,6 +258,11 @@ function CommitPage({ id, hash }: { id: string; hash: string }) {
       setError(message(e))
     }
     setBusy(false)
+  }
+
+  function reveal() {
+    setError('')
+    api<DiffFile[]>('GET', `/projects/${id}/commits/${hash}/diff`).then(setDiff, (e) => setError(message(e)))
   }
 
   return (
@@ -278,9 +290,15 @@ function CommitPage({ id, hash }: { id: string; hash: string }) {
           <ul>{brief.constraints.map((text, i) => <li key={i}>{text}</li>)}</ul>
           <h2>Decide before you look</h2>
           <ul>{brief.questions.map((text, i) => <li key={i}>{text}</li>)}</ul>
-          <p className="note">Sketch your design on paper for now. Writing it here and comparing it with the real change comes next.</p>
+          {diff ? <h2>The real change</h2> : (
+            <div className="note">
+              <p>Sketch your design on paper first. Writing it here and getting a critique comes next.</p>
+              <button onClick={reveal}>Reveal the real change</button>
+            </div>
+          )}
         </>
       )}
+      {diff && <Diff files={diff} />}
     </>
   )
 }

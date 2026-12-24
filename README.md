@@ -2,7 +2,7 @@
 
 Keep your coding and architecture skills sharp while AI writes more of your code. Reps opens a git repo on your machine and will turn its real history into short exercises.
 
-**Status:** early. You can open repos, explore or redraw their architecture on a map, pick a commit and get a design brief for it. Answering and comparing come next.
+**Status:** early. You can open repos, explore or redraw their architecture on a map, read the code behind it, pick a commit and get a design brief for it. After the brief you can reveal the real change. Answering and critique come next.
 
 ## Install
 

@@ -6,6 +6,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Facts, Link, Module, Project } from '../src/types.ts'
+import { FileDialog } from './code.tsx'
 import { compareLinks, type Verdict } from './compare.ts'
 import { api } from './session.ts'
 import './map.css'
@@ -134,7 +135,7 @@ export default function MapPage({ id }: { id: string }) {
         </div>
       )}
       {facts && mode !== 'choose' && (
-        <Canvas key={mode} facts={facts} links={mode === 'draw' ? [] : mode === 'compare' ? results : facts.links} onDraw={mode === 'draw' ? setDrawn : undefined} />
+        <Canvas key={mode} projectId={id} facts={facts} links={mode === 'draw' ? [] : mode === 'compare' ? results : facts.links} onDraw={mode === 'draw' ? setDrawn : undefined} />
       )}
     </div>
   )
@@ -146,16 +147,18 @@ function Unlinked({ facts }: { facts: Facts }) {
 }
 
 interface CanvasProps {
+  projectId: string
   facts: Facts
   links: DrawnLink[]
   onDraw?: (links: Pick<Link, 'from' | 'to'>[]) => void
 }
 
-function Canvas({ facts, links, onDraw }: CanvasProps) {
+function Canvas({ projectId, facts, links, onDraw }: CanvasProps) {
   const drawing = Boolean(onDraw)
   const [nodes, , onNodesChange] = useNodesState(drawing ? grid(facts.modules) : layered(facts.modules, facts.links))
   const [edges, setEdges, onEdgesChange] = useEdgesState(links.map(edge))
   const [selected, setSelected] = useState<string>()
+  const [file, setFile] = useState<string>()
 
   useEffect(() => {
     onDraw?.(edges.map(({ source, target }) => ({ from: source, to: target })))
@@ -193,7 +196,8 @@ function Canvas({ facts, links, onDraw }: CanvasProps) {
         <Controls showInteractive={false} />
         {nodes.length > 12 && <MiniMap pannable zoomable />}
       </ReactFlow>
-      {module && !drawing && <Details module={module} links={facts.links} onSelect={setSelected} onClose={() => setSelected(undefined)} />}
+      {module && !drawing && <Details module={module} links={facts.links} onSelect={setSelected} onOpen={setFile} onClose={() => setSelected(undefined)} />}
+      {file && <FileDialog key={file} projectId={projectId} path={file} onClose={() => setFile(undefined)} />}
       {!drawing && facts.unlinked.length > 0 && <div className="canvas-note"><Unlinked facts={facts} /></div>}
     </div>
   )
@@ -203,16 +207,18 @@ interface DetailsProps {
   module: Module
   links: Link[]
   onSelect: (id: string) => void
+  onOpen: (path: string) => void
   onClose: () => void
 }
 
-function Details({ module, links, onSelect, onClose }: DetailsProps) {
+function Details({ module, links, onSelect, onOpen, onClose }: DetailsProps) {
   const group = (title: string, ids: string[]) => (
     <>
       <h3>{title}</h3>
       {ids.length ? <ul>{ids.map((id) => <li key={id}><button className="link" onClick={() => onSelect(id)}>{id}</button></li>)}</ul> : <p className="muted">Nothing</p>}
     </>
   )
+  const open = (path: string) => <button className="link path" onClick={() => onOpen(path)}>{path}</button>
   return (
     <aside aria-label={`Details for ${module.id}`}>
       <button className="quiet close" onClick={onClose}>Close</button>
@@ -222,8 +228,12 @@ function Details({ module, links, onSelect, onClose }: DetailsProps) {
       {group('Imported by', links.filter((l) => l.to === module.id).map((l) => l.from))}
       <h3>Changed most often</h3>
       {module.busiest.length ? (
-        <ul>{module.busiest.map((f) => <li key={f.path}><span className="path">{f.path}</span> <span className="muted">{count(f.changes, 'commit')}</span></li>)}</ul>
+        <ul>{module.busiest.map((f) => <li key={f.path}>{open(f.path)} <span className="muted">{count(f.changes, 'commit')}</span></li>)}</ul>
       ) : <p className="muted">No recent changes</p>}
+      <details>
+        <summary>All files ({module.files})</summary>
+        <ul>{module.paths.map((path) => <li key={path}>{open(path)}</li>)}</ul>
+      </details>
     </aside>
   )
 }

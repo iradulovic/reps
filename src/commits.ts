@@ -11,7 +11,7 @@ const EXCLUDED = [
 ].map((glob) => `:(exclude,glob,icase)**/${glob}`)
 
 // Keep the repo's own config from making git run other programs.
-const SAFE = ['--no-show-signature', '--no-ext-diff', '--no-textconv', '--no-renames', '--no-color']
+export const SAFE = ['--no-show-signature', '--no-ext-diff', '--no-textconv', '--no-renames', '--no-color']
 
 export async function recentCommits(root: string, limit = 200): Promise<Candidate[]> {
   // A repo without commits makes `git log` fail.

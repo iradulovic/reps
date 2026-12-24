@@ -47,6 +47,7 @@ export interface Module {
   id: string
   language: string
   files: number
+  paths: string[]
   lines: number
   /** Most often changed files in recent history, busiest first. */
   busiest: { path: string; changes: number }[]
@@ -75,4 +76,24 @@ export interface Facts {
   links: Link[]
   /** Languages found in the repo whose imports Reps can't follow yet. */
   unlinked: string[]
+}
+
+export interface CodeFile {
+  path: string
+  text: string
+}
+
+export interface DiffLine {
+  kind: 'same' | 'added' | 'deleted'
+  /** Line numbers before and after the change. */
+  before: number | null
+  after: number | null
+  text: string
+}
+
+export interface DiffFile {
+  path: string
+  status: 'added' | 'deleted' | 'changed'
+  binary: boolean
+  hunks: { lines: DiffLine[] }[]
 }

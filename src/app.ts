@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { extname, isAbsolute, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { writeBrief } from './brief.ts'
+import { readDiff, readFileAtHead } from './code.ts'
 import { recentCommits } from './commits.ts'
 import { version } from './config.ts'
 import { HttpError } from './errors.ts'
@@ -35,14 +36,14 @@ export function createApp({ projects, provider, token, onActivity, onShutdown }:
   const server = createServer(async (req, res) => {
     try {
       assertLocal(req, (server.address() as AddressInfo).port)
-      const { pathname } = new URL(req.url ?? '/', 'http://localhost')
+      const { pathname, searchParams } = new URL(req.url ?? '/', 'http://localhost')
       if (!pathname.startsWith('/api/')) return await sendStatic(pathname, res)
 
       if (!sameToken(req.headers['x-reps-token'], token)) {
         throw new HttpError(401, 'This session has expired. Run "reps" again.')
       }
       onActivity?.()
-      await api(req, res, pathname)
+      await api(req, res, pathname, searchParams)
     } catch (error) {
       if (!(error instanceof HttpError)) console.error(error)
       const status = error instanceof HttpError ? error.status : 500
@@ -50,7 +51,7 @@ export function createApp({ projects, provider, token, onActivity, onShutdown }:
     }
   })
 
-  async function api(req: IncomingMessage, res: ServerResponse, pathname: string) {
+  async function api(req: IncomingMessage, res: ServerResponse, pathname: string, query: URLSearchParams) {
     const route = `${req.method} ${pathname}`
     if (route === 'GET /api/health') return sendJson(res, 200, { version, pid: process.pid })
     if (route === 'POST /api/shutdown') {
@@ -80,6 +81,13 @@ export function createApp({ projects, provider, token, onActivity, onShutdown }:
       }
       if (hash && req.method === 'GET') return sendJson(res, 200, projects.getBrief(project.id, hash))
       if (hash && req.method === 'POST') return sendJson(res, 200, await getOrWriteBrief(project, hash))
+    }
+
+    const code = pathname.match(/^\/api\/projects\/(\d+)\/(?:file|commits\/([0-9a-f]{40,64})\/diff)$/)
+    if (code && req.method === 'GET') {
+      const { path, available } = await findProject(Number(code[1]))
+      if (!available) throw new HttpError(404, 'This folder is gone or is no longer a git repo.')
+      return sendJson(res, 200, code[2] ? await readDiff(path, code[2]) : await readFileAtHead(path, query.get('path') ?? ''))
     }
 
     const analysis = pathname.match(/^\/api\/projects\/(\d+)\/facts$/)
