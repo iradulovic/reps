@@ -1,14 +1,17 @@
-import { StrictMode, useEffect, useState, type FormEvent } from 'react'
+import { lazy, StrictMode, Suspense, useEffect, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { Brief, Candidate, Project, ProviderStatus } from '../src/types.ts'
+import type { Brief, Candidate, Facts, Project, ProviderStatus } from '../src/types.ts'
 import { api, useRoute } from './session.ts'
 import './style.css'
 
+const MapPage = lazy(() => import('./map.tsx'))
 const message = (error: unknown) => (error as Error).message
 
 function App() {
   const route = useRoute()
   const [, id, hash] = route.match(/^\/projects\/(\d+)(?:\/commits\/([0-9a-f]+))?$/) ?? []
+  const map = route.match(/^\/projects\/(\d+)\/map$/)?.[1]
+  if (map) return <Suspense><MapPage key={map} id={map} /></Suspense>
   return (
     <>
       <header><a className="brand" href="#/">Reps</a></header>
@@ -133,8 +136,64 @@ function ProjectPage({ id }: { id: string }) {
       ) : (
         <p className="error">This folder is gone or is no longer a git repo.</p>
       )}
+      {project.available && <Overview id={id} />}
       {project.available && <CommitList id={id} />}
     </>
+  )
+}
+
+function Overview({ id }: { id: string }) {
+  const [facts, setFacts] = useState<Facts | null>()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    api<Facts | null>('GET', `/projects/${id}/facts`).then(setFacts, (e) => setError(message(e)))
+  }, [id])
+
+  async function analyze() {
+    setBusy(true)
+    setError('')
+    try {
+      setFacts(await api<Facts>('POST', `/projects/${id}/facts`))
+    } catch (e) {
+      setError(message(e))
+    }
+    setBusy(false)
+  }
+
+  return (
+    <section>
+      <h2>About this repo</h2>
+      {error && <p className="error" role="alert">{error}</p>}
+      {facts === null && (
+        <>
+          <p>Find the languages, stack, documents and how the modules depend on each other.</p>
+          <p className="muted">Runs on your machine without AI. Results go in a <code>.reps</code> folder in this repo, which git ignores.</p>
+          <button onClick={analyze} disabled={busy}>{busy ? 'Analyzing…' : 'Analyze this repo'}</button>
+        </>
+      )}
+      {facts && (
+        <>
+          {facts.intro && <p>{facts.intro}</p>}
+          <p><a className="button" href={`#/projects/${id}/map`}>Open the architecture map</a></p>
+          <dl>
+            <dt>Languages</dt>
+            <dd>{facts.languages.slice(0, 5).map((l) => `${l.name} (${l.lines.toLocaleString()} lines)`).join(', ') || 'None found'}</dd>
+            {facts.stack.length > 0 && <><dt>Stack</dt><dd>{facts.stack.join(', ')}</dd></>}
+            {facts.docs.length > 0 && (
+              <><dt>Documents</dt><dd>{facts.docs.slice(0, 6).join(', ')}{facts.docs.length > 6 && ` and ${facts.docs.length - 6} more`}</dd></>
+            )}
+          </dl>
+          {facts.scripts.length > 0 && (
+            <details>
+              <summary>Scripts ({facts.scripts.length})</summary>
+              <dl>{facts.scripts.map((s) => <div className="pair" key={s.name}><dt><code>{s.name}</code></dt><dd><code>{s.command}</code></dd></div>)}</dl>
+            </details>
+          )}
+        </>
+      )}
+    </section>
   )
 }
 

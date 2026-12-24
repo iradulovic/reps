@@ -41,3 +41,6 @@ dl { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1.5rem; m
 dt { color: var(--muted); }
 dd { margin: 0; overflow-wrap: anywhere; }
 .note { border-top: 1px solid var(--line); padding-top: 1rem; color: var(--muted); }
+a.button { display: inline-block; padding: .6rem 1rem; background: var(--accent); color: var(--on-accent); border-radius: 6px; font-weight: 600; font-size: .9rem; text-decoration: none; }
+summary { cursor: pointer; }
+.pair { display: contents; }

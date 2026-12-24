@@ -9,6 +9,7 @@ import { recentCommits } from './commits.ts'
 import { version } from './config.ts'
 import { HttpError } from './errors.ts'
 import { pickCommits } from './pick.ts'
+import { factsFor, isAnalyzed } from './record.ts'
 import type { Projects } from './projects.ts'
 import type { Provider } from './provider.ts'
 import type { Brief, Project } from './types.ts'
@@ -79,6 +80,15 @@ export function createApp({ projects, provider, token, onActivity, onShutdown }:
       }
       if (hash && req.method === 'GET') return sendJson(res, 200, projects.getBrief(project.id, hash))
       if (hash && req.method === 'POST') return sendJson(res, 200, await getOrWriteBrief(project, hash))
+    }
+
+    const analysis = pathname.match(/^\/api\/projects\/(\d+)\/facts$/)
+    if (analysis) {
+      const { path, available } = await findProject(Number(analysis[1]))
+      if (!available) throw new HttpError(404, 'This folder is gone or is no longer a git repo.')
+      // Only POST may create the .reps folder; GET answers null until then.
+      if (req.method === 'POST') return sendJson(res, 200, await factsFor(path))
+      if (req.method === 'GET') return sendJson(res, 200, isAnalyzed(path) ? await factsFor(path) : null)
     }
 
     const id = Number(pathname.match(/^\/api\/projects\/(\d+)$/)?.[1])

@@ -41,3 +41,38 @@ export interface ProviderStatus {
   ready: boolean
   detail: string
 }
+
+/** A folder (or a single file in small repos) shown as one box on the map. */
+export interface Module {
+  id: string
+  language: string
+  files: number
+  lines: number
+  /** Most often changed files in recent history, busiest first. */
+  busiest: { path: string; changes: number }[]
+  /** Changes when any file in the module changes. */
+  contentHash: string
+  /** Changes only when files, exports or links to other modules change. */
+  structureHash: string
+}
+
+export interface Link {
+  from: string
+  to: string
+  imports: number
+}
+
+/** What Reps can work out about a repo locally, without AI. Describes one commit. */
+export interface Facts {
+  version: 1
+  commit: string
+  intro: string | null
+  languages: { name: string; files: number; lines: number }[]
+  stack: string[]
+  scripts: { name: string; command: string }[]
+  docs: string[]
+  modules: Module[]
+  links: Link[]
+  /** Languages found in the repo whose imports Reps can't follow yet. */
+  unlinked: string[]
+}

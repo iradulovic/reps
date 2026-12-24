@@ -2,7 +2,7 @@
 
 Keep your coding and architecture skills sharp while AI writes more of your code. Reps opens a git repo on your machine and will turn its real history into short exercises.
 
-**Status:** early. You can open repos, pick a commit and get a design brief for it. Answering and comparing come next.
+**Status:** early. You can open repos, explore or redraw their architecture on a map, pick a commit and get a design brief for it. Answering and comparing come next.
 
 ## Install
 
@@ -29,7 +29,9 @@ Reps starts one background server and opens your browser. The server stops 10 mi
 
 ## Your data
 
-- Everything Reps stores is in `~/.reps`. It never writes to the repos you open.
+- Everything about you is in `~/.reps`.
+- Facts about a repo go in its `.reps` folder, which is created only when you click **Analyze this repo**. Git ignores the folder until you delete `.reps/.gitignore` to share it. Reps writes nothing else to your repos.
+- Analyzing runs locally, without AI. It reads the latest commit, not uncommitted changes. The map follows imports in TypeScript, JavaScript and Go.
 - Asking for a brief sends that commit's message and diff to Claude. Reps leaves out lockfiles and files that look like secrets, and redacts common key formats, but it can't catch everything.
 - Reps runs your installed Claude Code without API keys, and refuses to run unless it is using a subscription login.
 - The server only listens on `127.0.0.1`, and every API request needs a random token that changes on each start.
@@ -38,8 +40,12 @@ Reps starts one background server and opens your browser. The server stops 10 mi
 
 - [x] `reps .` launcher and recent projects
 - [x] Commit picker and Claude Code adapter, using your existing subscription login
+- [x] Repo facts and architecture map
+- [ ] Show what drifted in the architecture since you last looked
+- [ ] Architecture descriptions, starting from the repo's own Markdown docs
 - [ ] **Predict first:** design a change yourself, then compare it with the real commit
 - [ ] **Rebuild it:** rewrite a blanked-out function until the tests pass
+- [ ] Onboarding mode for new developers
 - [ ] Skill map and "Open with Reps" in Windows Explorer
 - [ ] Codex, Grok and optional OpenRouter support
 
